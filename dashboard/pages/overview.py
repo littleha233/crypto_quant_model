@@ -93,19 +93,21 @@ def render():
 
     # ---- 数据采集状态 ----
     st.subheader("📡 数据采集状态")
+    # (表名, 显示名, 时间列名)
     tables_info = [
-        ("kline", "K线数据"),
-        ("fund_flow", "资金流向"),
-        ("on_chain", "链上数据"),
-        ("news_sentiment", "新闻数据"),
-        ("trade_signals", "交易信号"),
-        ("trades", "交易记录"),
+        ("kline", "K线数据", "open_time"),
+        ("fund_flow", "资金流向", "timestamp"),
+        ("on_chain", "链上数据", "timestamp"),
+        ("news_sentiment", "新闻数据", "event_time"),
+        ("trade_signals", "交易信号", "timestamp"),
+        ("trades", "交易记录", "opened_at"),
     ]
     status_data = []
-    for table, name in tables_info:
-        row = fetch_one(f"SELECT COUNT(*) as cnt, MAX(timestamp) as latest FROM `{table}`")
-        if row is None:
-            row = fetch_one(f"SELECT COUNT(*) as cnt, MAX(created_at) as latest FROM `{table}`")
+    for table, name, time_col in tables_info:
+        try:
+            row = fetch_one(f"SELECT COUNT(*) as cnt, MAX(`{time_col}`) as latest FROM `{table}`")
+        except Exception:
+            row = None
         status_data.append({
             "数据表": name,
             "记录数": row["cnt"] if row else 0,

@@ -1,0 +1,93 @@
+# ============================================================
+# 配置文件示例 - 复制为 settings.yaml 并填入真实值
+# ============================================================
+
+database:
+  host: "127.0.0.1"
+  port: 3306
+  user: "root"
+  password: "YOUR_MYSQL_PASSWORD"
+  database: "crypto_quant"
+  charset: "utf8mb4"
+  pool_size: 10
+
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  db: 0
+  password: ""
+
+exchange:
+  name: "binance"
+  api_key: "YOUR_BINANCE_API_KEY"
+  api_secret: "YOUR_BINANCE_API_SECRET"
+  testnet: true
+  timeout: 30
+  rate_limit: 10
+
+ai:
+  provider: "anthropic"
+  api_key: "YOUR_ANTHROPIC_API_KEY"
+  model: "claude-sonnet-4-20250514"
+  max_tokens: 1024
+  max_calls_per_hour: 30
+
+news_sources:
+  cryptopanic:
+    enabled: true
+    api_key: "YOUR_CRYPTOPANIC_API_KEY"
+    base_url: "https://cryptopanic.com/api/v1"
+  alternative_me:
+    enabled: true
+    base_url: "https://api.alternative.me/fng/"
+  glassnode:
+    enabled: false
+    api_key: "YOUR_GLASSNODE_API_KEY"
+    base_url: "https://api.glassnode.com/v1"
+    tier: "standard"
+  cryptoquant:
+    enabled: false
+    api_key: ""
+    base_url: "https://api.cryptoquant.com/v1"
+  lunarcrush:
+    enabled: false
+    api_key: ""
+    base_url: "https://lunarcrush.com/api4/public"
+  santiment:
+    enabled: false
+    api_key: ""
+    base_url: "https://api.santiment.net/graphql"
+  whale_alert:
+    enabled: false
+    api_key: ""
+    base_url: "https://api.whale-alert.io/v1"
+
+macro:
+  fred:
+    enabled: true
+    api_key: "YOUR_FRED_API_KEY"
+    base_url: "https://api.stlouisfed.org/fred"
+
+notification:
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_id: ""
+  dingtalk:
+    enabled: false
+    webhook_url: ""
+    secret: ""
+
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  max_file_size: 50
+  backup_count: 30
+  console_output: true
+
+scheduler:
+  kline_interval: 60
+  fund_flow_interval: 300
+  on_chain_interval: 3600
+  news_interval: 3600
+  scoring_interval: 3600

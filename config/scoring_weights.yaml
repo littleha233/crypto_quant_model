@@ -1,0 +1,82 @@
+# ============================================================
+# 综合评分权重配置
+# ============================================================
+
+# 四大维度默认权重（总和 = 1.0）
+weights:
+  technical: 0.30      # 技术指标
+  fund_flow: 0.25      # 资金流向
+  on_chain: 0.20       # 链上数据
+  news_ai: 0.25        # AI 消息面
+
+# 不同市场状态下的动态权重调整
+market_regimes:
+  # 重大事件期间（如 FOMC、ETF 审批）
+  major_event:
+    technical: 0.20
+    fund_flow: 0.20
+    on_chain: 0.15
+    news_ai: 0.45
+
+  # 极端波动期间（如日波动 > 10%）
+  high_volatility:
+    technical: 0.35
+    fund_flow: 0.30
+    on_chain: 0.10
+    news_ai: 0.25
+
+  # 横盘震荡期间
+  sideways:
+    technical: 0.40
+    fund_flow: 0.20
+    on_chain: 0.20
+    news_ai: 0.20
+
+# 技术指标内部子权重
+technical_sub_weights:
+  trend: 0.30           # 趋势类（MA/EMA/MACD/ADX）
+  momentum: 0.25        # 动量类（RSI/KDJ/CCI）
+  volume: 0.20          # 量价类（OBV/VWAP/成交量）
+  support_resistance: 0.15  # 支撑阻力
+  volatility: 0.10      # 波动率（ATR/布林带宽度）
+
+# 消息面类别权重
+news_category_weights:
+  monetary_policy: 1.0    # 美联储政策
+  regulation: 1.0         # 监管政策
+  macro_data: 0.8         # 宏观经济数据
+  industry: 0.8           # 行业事件
+  institutional: 0.6      # 机构动态
+  geopolitics: 0.5        # 地缘政治
+  technical_milestone: 0.5  # 技术里程碑
+
+# 总分 → 交易动作映射
+score_action_map:
+  - min: 70
+    max: 100
+    action: "STRONG_BUY"
+    position_range: [0.80, 1.00]
+  - min: 40
+    max: 69
+    action: "BUY"
+    position_range: [0.50, 0.80]
+  - min: 10
+    max: 39
+    action: "LIGHT_BUY"
+    position_range: [0.20, 0.50]
+  - min: -10
+    max: 9
+    action: "HOLD"
+    position_range: null
+  - min: -40
+    max: -11
+    action: "SELL"
+    position_range: [0.10, 0.20]
+  - min: -70
+    max: -41
+    action: "STRONG_SELL"
+    position_range: [0.00, 0.10]
+  - min: -100
+    max: -71
+    action: "CLOSE_ALL"
+    position_range: [0.00, 0.00]

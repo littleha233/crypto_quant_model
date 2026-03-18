@@ -1,0 +1,40 @@
+# ============================================================
+# 监控交易对配置
+# ============================================================
+
+# 主要监控的交易对
+symbols:
+  - symbol: "BTC/USDT"
+    enabled: true
+    timeframes: ["1m", "5m", "15m", "1h", "4h", "1d"]
+    # 该交易对的特殊风控参数（覆盖全局默认值）
+    risk_override:
+      max_single_position: 0.30  # BTC 允许更大仓位
+
+  - symbol: "ETH/USDT"
+    enabled: true
+    timeframes: ["1m", "5m", "15m", "1h", "4h", "1d"]
+    risk_override: {}
+
+  - symbol: "SOL/USDT"
+    enabled: false
+    timeframes: ["5m", "15m", "1h", "4h", "1d"]
+    risk_override:
+      max_single_position: 0.15
+
+  - symbol: "BNB/USDT"
+    enabled: false
+    timeframes: ["5m", "15m", "1h", "4h", "1d"]
+    risk_override: {}
+
+# 默认时间周期（用于评分计算的主周期）
+default_scoring_timeframe: "1h"
+
+# 数据保留天数
+data_retention:
+  kline_1m: 7
+  kline_5m: 30
+  kline_15m: 90
+  kline_1h: 365
+  kline_4h: 730
+  kline_1d: 1825

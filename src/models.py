@@ -2,7 +2,7 @@
 统一数据模型 - 所有模块的输入输出标准化
 """
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 
@@ -41,7 +41,7 @@ class ModuleSignal:
     score: float              # -100 到 +100
     confidence: float         # 0.0 到 1.0
     signals: dict             # 具体触发的子信号
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def __post_init__(self):
         self.score = max(-100.0, min(100.0, self.score))
@@ -60,7 +60,7 @@ class TradeSignal:
     action: Action
     suggested_position: float   # 0.0 到 1.0
     details: dict
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 @dataclass

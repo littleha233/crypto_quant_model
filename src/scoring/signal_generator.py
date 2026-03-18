@@ -25,7 +25,7 @@ def generate_signal(symbol: str, timeframe: str = "1h") -> Optional[TradeSignal]
     technical = calculate_technical_signal(symbol, timeframe)
     fund_flow = calculate_fund_flow_signal(symbol)
     on_chain = calculate_onchain_signal(symbol)
-    news = calculate_news_score(hours=24)
+    news = calculate_news_score(hours=24, symbol=symbol)
 
     # L4: 综合评分
     signal = calculate_composite_score(

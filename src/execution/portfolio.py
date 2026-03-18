@@ -152,3 +152,51 @@ class Portfolio:
     def reset_daily(self):
         """每日重置（用于日损统计）"""
         self.daily_start_value = self.total_value
+
+    @classmethod
+    def restore(cls, default_capital: float = 10000) -> "Portfolio":
+        """
+        从数据库恢复投资组合状态。
+        优先从最新快照恢复 cash 和 daily 基准值，
+        再从 trades 表重建当前未平仓持仓。
+        """
+        portfolio = cls(initial_capital=default_capital)
+
+        # 1. 从最新快照恢复 cash 和 daily_start_value
+        snapshot = fetch_one(
+            "SELECT total_value, cash, positions, daily_pnl FROM portfolio_snapshot ORDER BY snapshot_date DESC LIMIT 1"
+        )
+        if snapshot:
+            portfolio.cash = float(snapshot["cash"])
+            portfolio.daily_start_value = float(snapshot["total_value"])
+            logger.info("从快照恢复: cash=%.2f, daily_start=%.2f", portfolio.cash, portfolio.daily_start_value)
+
+        # 2. 从 trades 表重建未平仓持仓
+        open_trades = fetch_all(
+            "SELECT symbol, side, price, quantity FROM trades WHERE status = 'OPEN'"
+        )
+        if open_trades:
+            for trade in open_trades:
+                symbol = trade["symbol"]
+                price = float(trade["price"])
+                qty = float(trade["quantity"])
+                if symbol in portfolio.positions:
+                    pos = portfolio.positions[symbol]
+                    total_qty = pos.quantity + qty
+                    avg_price = (pos.entry_price * pos.quantity + price * qty) / total_qty
+                    pos.entry_price = avg_price
+                    pos.quantity = total_qty
+                    pos.current_price = price
+                else:
+                    portfolio.positions[symbol] = Position(
+                        symbol=symbol,
+                        side=Side.BUY,
+                        entry_price=price,
+                        quantity=qty,
+                        current_price=price,
+                        highest_price=price,
+                        opened_at=datetime.now(),
+                    )
+            logger.info("从交易记录恢复 %d 个持仓", len(portfolio.positions))
+
+        return portfolio

@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS news_sentiment (
     event_text TEXT NOT NULL,
     source VARCHAR(100) DEFAULT '',
     event_time DATETIME NOT NULL,
+    content_hash VARCHAR(64) NOT NULL DEFAULT '' COMMENT 'SHA256(source+title+event_time) 用于去重',
     ai_score INT DEFAULT 0 COMMENT '-100 到 +100',
     confidence DECIMAL(3,2) DEFAULT 0.00,
     timeframe VARCHAR(20) DEFAULT '',
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS news_sentiment (
     reasoning TEXT,
     model_used VARCHAR(50) DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_content_hash (content_hash),
     INDEX idx_news_time (event_time),
     INDEX idx_news_category (category),
     INDEX idx_news_created (created_at)

@@ -39,6 +39,10 @@ def execute_order(order: Order, portfolio: Portfolio, dry_run: bool = True) -> d
         if order.side == Side.BUY:
             success = portfolio.open_position(order.symbol, order.price, order.quantity)
         else:
+            # 卖出前校验持仓是否存在
+            if order.symbol not in portfolio.positions:
+                result["reason"] = f"无持仓: {order.symbol}"
+                return result
             pnl = portfolio.close_position(order.symbol, order.price, order.quantity)
             success = True
             result["pnl"] = pnl

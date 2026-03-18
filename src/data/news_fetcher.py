@@ -135,14 +135,21 @@ def fetch_rss_news() -> list[dict]:
     return results
 
 
+def _compute_content_hash(source: str, title: str, event_time) -> str:
+    """基于 source + title + event_time 生成 SHA256 去重 hash"""
+    import hashlib
+    raw = f"{source}|{title}|{event_time}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def save_news(news_list: list[dict]) -> int:
     """保存新闻到数据库（ai_score 等待后续 AI 评估填充）"""
     if not news_list:
         return 0
 
     sql = """
-        INSERT INTO news_sentiment (event_text, source, event_time, affected_assets)
-        VALUES (%s, %s, %s, %s)
+        INSERT INTO news_sentiment (event_text, source, event_time, affected_assets, content_hash)
+        VALUES (%s, %s, %s, %s, %s)
         ON DUPLICATE KEY UPDATE source = VALUES(source)
     """
     import json
@@ -152,6 +159,7 @@ def save_news(news_list: list[dict]) -> int:
             item["source"],
             item["published_at"],
             json.dumps(item.get("currencies", []), ensure_ascii=False),
+            _compute_content_hash(item["source"], item["title"], item["published_at"]),
         )
         for item in news_list
     ]

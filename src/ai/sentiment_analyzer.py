@@ -137,14 +137,20 @@ def evaluate_unscored_news(
     return count
 
 
-def calculate_news_score(hours: int = 24) -> ModuleSignal:
+def _extract_base_asset(symbol: str) -> str:
+    """从交易对提取基础资产名称，如 'BTC/USDT' -> 'BTC'"""
+    return symbol.split("/")[0].upper() if "/" in symbol else symbol.upper()
+
+
+def calculate_news_score(hours: int = 24, symbol: str = None) -> ModuleSignal:
     """
     汇总最近 N 小时的新闻评分，输出 ModuleSignal。
     采用时间衰减加权。
+    symbol: 可选，指定时只计算与该资产相关的新闻（全市场宏观新闻保留）。
     """
     news_list = fetch_all(
         """
-        SELECT ai_score, confidence, category, event_time
+        SELECT ai_score, confidence, category, event_time, affected_assets
         FROM news_sentiment
         WHERE ai_score != 0
           AND event_time >= DATE_SUB(NOW(), INTERVAL %s HOUR)
@@ -152,6 +158,25 @@ def calculate_news_score(hours: int = 24) -> ModuleSignal:
         """,
         (hours,),
     )
+
+    # 按资产过滤
+    if symbol and news_list:
+        base_asset = _extract_base_asset(symbol)
+        filtered = []
+        for news in news_list:
+            assets = news.get("affected_assets")
+            if assets:
+                if isinstance(assets, str):
+                    try:
+                        assets = json.loads(assets)
+                    except (json.JSONDecodeError, TypeError):
+                        assets = []
+            else:
+                assets = []
+            # 保留：无特定资产标注的新闻（视为全市场宏观）或包含目标资产的新闻
+            if not assets or base_asset in [a.upper() for a in assets]:
+                filtered.append(news)
+        news_list = filtered
 
     if not news_list:
         logger.info("无已评分新闻数据")

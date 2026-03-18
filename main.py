@@ -70,33 +70,61 @@ def run_risk_check(portfolio):
 
         elif action["type"] == "take_profit":
             symbol = action["symbol"]
-            pnl = portfolio.close_position(symbol, portfolio.positions[symbol].current_price, action["sell_quantity"])
+            if symbol not in portfolio.positions:
+                continue
+            pos = portfolio.positions[symbol]
+            pnl = portfolio.close_position(symbol, pos.current_price, action["sell_quantity"])
             notify_take_profit(symbol, action["level_pct"], action["sell_quantity"], pnl)
             guard.reset_loss_count()
+            # 记录已执行的止盈档位（用 level_pct 标识，保证幂等性）
+            if symbol in portfolio.positions:
+                portfolio.positions[symbol].take_profit_levels.append(
+                    (action["level_pct"], action["sell_quantity"])
+                )
 
     return actions
 
 
+def _fetch_klines_and_risk_check(portfolio):
+    """先更新K线和价格，再执行风控检查"""
+    from src.data.kline_fetcher import fetch_all_symbols as fetch_klines
+    from src.data.kline_fetcher import get_latest_prices
+
+    fetch_klines()
+
+    # 用最新价格更新持仓
+    prices = get_latest_prices()
+    if prices:
+        portfolio.update_prices(prices)
+
+    # 风控检查（使用同一个 portfolio 对象）
+    if portfolio.positions:
+        actions = run_risk_check(portfolio)
+        if actions:
+            logger.info("风控检查触发 %d 个操作", len(actions))
+
+
 def start_scheduler():
     """启动定时调度器"""
-    from src.data.kline_fetcher import fetch_all_symbols as fetch_klines
     from src.data.funding_fetcher import fetch_all_symbols as fetch_funding
     from src.data.onchain_fetcher import fetch_all_symbols as fetch_onchain
     from src.data.news_fetcher import fetch_and_save as fetch_news
     from src.execution.portfolio import Portfolio
 
     scheduler_config = get_settings().get("scheduler", {})
-    portfolio = Portfolio(initial_capital=10000)  # TODO: 从配置或数据库加载
+    portfolio = Portfolio.restore(default_capital=10000)
+    logger.info("投资组合已恢复: cash=%.2f, positions=%d, total=%.2f",
+                portfolio.cash, len(portfolio.positions), portfolio.total_value)
 
     scheduler = BlockingScheduler()
 
-    # 每分钟：K线 + 止盈止损检查
+    # 每分钟：K线 + 价格更新 + 止盈止损检查
     scheduler.add_job(
-        fetch_klines,
+        lambda: _fetch_klines_and_risk_check(portfolio),
         "interval",
         seconds=scheduler_config.get("kline_interval", 60),
-        id="kline_fetch",
-        name="K线采集",
+        id="kline_and_risk_check",
+        name="K线采集+风控检查",
     )
 
     # 每 5 分钟：资金流向

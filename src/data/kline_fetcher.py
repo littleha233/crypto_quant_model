@@ -136,6 +136,22 @@ def fetch_and_save(symbol: str, timeframe: str = "1h", limit: int = 500) -> int:
     return save_klines(df)
 
 
+def get_latest_prices() -> dict[str, float]:
+    """从数据库获取各交易对的最新收盘价"""
+    from src.utils.db import fetch_all as db_fetch_all
+    symbols = get_enabled_symbols()
+    prices = {}
+    for sym_config in symbols:
+        symbol = sym_config["symbol"]
+        result = fetch_one(
+            "SELECT `close` FROM kline WHERE symbol = %s ORDER BY open_time DESC LIMIT 1",
+            (symbol,),
+        )
+        if result and result.get("close"):
+            prices[symbol] = float(result["close"])
+    return prices
+
+
 def fetch_all_symbols():
     """采集所有启用交易对的 K 线数据"""
     symbols = get_enabled_symbols()

@@ -30,25 +30,24 @@ def check_take_profit(position: Position) -> list[dict]:
     levels = get_take_profit_levels()
     actions = []
 
-    # 已经执行过的止盈档位（通过 position.take_profit_levels 记录）
-    executed_levels = set()
-    for level_price, _ in position.take_profit_levels:
-        executed_levels.add(level_price)
+    # 已经执行过的止盈档位（通过 level_pct 标识，避免浮点比较问题）
+    executed_pcts = set()
+    for level_pct, _ in position.take_profit_levels:
+        executed_pcts.add(level_pct)
 
     for level in levels:
-        target_price = position.entry_price * (1 + level["profit_pct"] / 100)
-
-        if target_price in executed_levels:
+        if level["profit_pct"] in executed_pcts:
             continue
 
         if current_pnl_pct >= level["profit_pct"]:
             sell_qty = position.quantity * level["sell_ratio"]
+            target = position.entry_price * (1 + level["profit_pct"] / 100)
             actions.append({
                 "type": "take_profit",
                 "level_pct": level["profit_pct"],
                 "sell_ratio": level["sell_ratio"],
                 "sell_quantity": sell_qty,
-                "target_price": target_price,
+                "target_price": target,
             })
             logger.info(
                 "触发止盈: symbol=%s, level=%.1f%%, sell_ratio=%.0f%%, qty=%.4f",
